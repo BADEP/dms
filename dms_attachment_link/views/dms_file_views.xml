@@ -3,7 +3,7 @@
     <record id="view_dms_file_kanban_wizard_selection" model="ir.ui.view">
         <field name="name">dms_file.kanban.wizard.selection.attachment.link</field>
         <field name="model">dms.file</field>
-        <field name="priority">9999</field>
+        <field name="priority" eval="9999" />
         <field name="mode">primary</field>
         <field name="inherit_id" ref="dms.view_dms_file_kanban_wizard_selection" />
         <field name="arch" type="xml">
