@@ -9,7 +9,7 @@
                 type="button"
                 t-on-click.stop.prevent="_onAddDmsFile"
             >
-                <i class="fa fa-plus-square" />
+                <i class="oi me-1" data-icon="add" />
                 Add DMS File
             </button>
         </xpath>
