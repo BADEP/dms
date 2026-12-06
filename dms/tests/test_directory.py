@@ -2,8 +2,8 @@
 # Copyright 2020 Creu Blanca
 # Copyright 2021-2022 Tecnativa - Víctor Martínez
 # Copyright 2024 Subteno - Timothée Vannier (https://www.subteno.com).
+# Copyright 2026 Simone Rubino - PyTech
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
-import base64
 import os
 
 from odoo import Command
@@ -289,13 +289,32 @@ class DirectoryTestCaseBase(StorageDatabaseBaseCase):
         with self.assertRaises(AccessError):
             root_directory.with_user(user).unlink()
 
+    def test_user_no_permission(self):
+        """When a user has no access to a directory,
+        they can perform no CRUD."""
+        user = self.user
+        self.assertNotIn(user, self.directory.group_ids.users)
+        directory = self.directory.with_user(user)
+        self.assertFalse(directory.permission_create)
+        self.assertFalse(directory.permission_read)
+        self.assertFalse(directory.permission_unlink)
+        self.assertFalse(directory.permission_write)
+
+    def test_sudo_all_permission(self):
+        """When a user is sudo, they can perform every CRUD."""
+        directory = self.directory.sudo()
+        self.assertTrue(directory.permission_create)
+        self.assertTrue(directory.permission_read)
+        self.assertTrue(directory.permission_unlink)
+        self.assertTrue(directory.permission_write)
+
 
 class DirectoryMailTestCase(StorageDatabaseBaseCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.params = cls.env["ir.config_parameter"].sudo()
-        cls.params.set_param("mail.catchall.domain", "dmstest.com")
+        cls.params.set_str("mail.catchall.domain", "dmstest.com")
         cls.domain = cls.env["mail.alias.domain"].create({"name": "dmstest.com"})
         cls.alias = cls.env["mail.alias"].create(
             {
@@ -313,10 +332,10 @@ class DirectoryMailTestCase(StorageDatabaseBaseCase):
             self.env["mail.thread"].message_process(None, file.read())
         with open(os.path.join(_path, "tests", "data", "mail02.eml")) as file:
             self.env["mail.thread"].message_process(None, file.read())
-        # Check file created from mail02.eml further, ensure we can decode b64 contents.
+        # Check file created from mail02.eml further, ensure contents are decoded.
         dms_file = self.env["dms.file"].search([], limit=1, order="id desc")
         self.assertEqual(dms_file.name, "bookmarks-really-short.html")
-        self.assertNotEqual(base64.b64decode(dms_file.content), dms_file.content)
+        self.assertTrue(dms_file.content.content.startswith(b"<!DOCTYPE"))
 
     @mute_logger("odoo.addons.mail.mail_thread")
     def test_mail_alias_directory(self):

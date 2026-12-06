@@ -1,7 +1,8 @@
 # Copyright 2021-2025 Tecnativa - Víctor Martínez
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
 from odoo import api, models
-from odoo.tools import ormcache
+
+from ..tools.file import unique_name
 
 
 class IrAttachment(models.Model):
@@ -26,7 +27,12 @@ class IrAttachment(models.Model):
             )
             self.env["dms.directory"].sudo().with_context(check_name=False).create(
                 {
-                    "name": model_item.display_name,
+                    # Two records may share a display name (e.g. two partners
+                    # called the same): siblings must keep unique names.
+                    "name": unique_name(
+                        model_item.display_name,
+                        item.sudo().child_directory_ids.mapped("name"),
+                    ),
                     "model_id": ir_model_item.id,
                     "res_model": self.res_model,
                     "res_id": self.res_id,
@@ -35,7 +41,7 @@ class IrAttachment(models.Model):
                 }
             )
 
-    @ormcache("model")
+    @api.ormcache("model")
     def _dms_operations_from_model(self, model):
         # Apply sudo to prevent ir.rule from being applied.
         item = self.env["dms.storage"].sudo().search([("model_ids.model", "=", model)])
